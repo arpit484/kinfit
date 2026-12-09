@@ -127,7 +127,7 @@ details[open] .how svg{transform:rotate(180deg)}
 .ghost .lb{stroke:var(--muted)} .ghost .headc{fill:var(--muted)}
 
 /* timer + nav */
-#nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);height:calc(var(--nav-h) + env(safe-area-inset-bottom,0px))}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);height:calc(var(--nav-h) + env(safe-area-inset-bottom,0px))}
 #nav button{appearance:none;border:0;background:none;color:var(--muted);font:600 11.5px var(--body);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
 #nav svg{width:24px;height:24px}
 #nav button[aria-current="page"]{color:var(--ink)}
@@ -240,6 +240,13 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--surfa
 .lv:disabled{opacity:.35;cursor:default}
 .hsel .field:first-child{margin-top:0}
 .pill input:disabled+span{opacity:.5}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:14px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.seg button{appearance:none;border:0;background:transparent;color:var(--ink);border-radius:9px;padding:8px 10px;cursor:pointer;text-align:left;min-width:0}
+.seg button b{display:block;font:700 18px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.04em}
+.seg button small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.seg button[aria-selected="true"] small{color:inherit;opacity:.75}
+.seg+.topbar{padding-top:8px}
 li.item.pair{background:color-mix(in srgb,var(--c-cool) 8%,var(--surface))}
 li.item.pair .nm{font-weight:500;font-size:14.5px}
 </style>
@@ -249,7 +256,6 @@ li.item.pair .nm{font-weight:500;font-size:14.5px}
 <div id="timer" hidden aria-live="polite"></div>
 <nav id="nav" hidden aria-label="Main">
   <button data-v="workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Workout</button>
-  <button data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>STROGA</button>
   <button data-v="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Progress</button>
   <button data-v="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Me</button>
 </nav>
@@ -963,8 +969,7 @@ function render() {
   if (!P() || EDIT) { app.innerHTML = renderSetup(); bindSetup(); $('#nav').hidden = true; return; }
   $('#nav').hidden = false;
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === VIEW ? 'page' : 'false'));
-  if (VIEW === 'workout') { app.innerHTML = renderWorkout(); bindWorkout(); }
-  else if (VIEW === 'home') { app.innerHTML = renderHome(); bindHome(); }
+  if (VIEW === 'workout' || VIEW === 'home') { const st = wmode() === 'stroga'; app.innerHTML = modeBar(st) + (st ? renderHome() : renderWorkout()); bindModeBar(); if (st) bindHome(); else bindWorkout(); }
   else if (VIEW === 'progress') { app.innerHTML = renderProgress(); bindProgress(); }
   else { app.innerHTML = renderMe(); bindMe(); }
   window.scrollTo && CONFIRM === null && 0;
@@ -1468,6 +1473,12 @@ window.addEventListener('online', () => trySync());
 
 // ================= STROGA: strength + yoga (mat, no equipment) =================
 let HOME_CTX = false;
+let WMODE = null;
+function wmode() { if (WMODE === null) { const L = ((P() || {}).homeLog || {})[iso(today())]; WMODE = L && L.started && !L.finished ? 'stroga' : 'gym'; } return WMODE; }
+function modeBar(st) {
+  return `<div class="seg" role="tablist" aria-label="Type of workout"><button role="tab" aria-selected="${!st}" data-m="gym"><b>Gym plan</b><small>${esc(PROGRAMS[P().program].short)} · ${esc(plan(P())[wdIdx(today())].name)} today</small></button><button role="tab" aria-selected="${st}" data-m="stroga"><b>STROGA</b><small>Home · strength + yoga</small></button></div>`;
+}
+function bindModeBar() { document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { WMODE = b.dataset.m; if (WMODE === 'gym') { SEL = wdIdx(new Date()); WEEK_OFF = 0; } render(); window.scrollTo(0, 0); }); }
 const HOME_SEL = { focus: null, minutes: null };
 const HB = (o, extra) => Object.assign({}, o, extra || {});
 Object.assign(EX, {
