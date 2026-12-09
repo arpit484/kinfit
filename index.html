@@ -1481,7 +1481,7 @@ async function restore() {
 window.addEventListener('online', () => trySync());
 
 // ================= STROGA: strength + yoga (mat, no equipment) =================
-const APP_VERSION = '2026-12-09 · STROGA';
+const APP_VERSION = '2026-12-09b · auto-update';
 let HOME_CTX = false;
 let WMODE = null;
 function wmode() { if (WMODE === null) { const L = ((P() || {}).homeLog || {})[iso(today())]; WMODE = L && L.started && !L.finished ? 'stroga' : 'gym'; } return WMODE; }
@@ -1698,7 +1698,7 @@ document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { VIEW =
 render();
 if (P()) { const L = P().log[iso(today())]; if (L && L.started && !L.finished) wake(true); }
 trySync();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') { const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded) { reloaded = true; location.reload(); } }); navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}); }
 
 </script>
 </body>
