@@ -1341,6 +1341,8 @@ function renderMe() {
   <section class="card"><h3>Profiles on this phone</h3><ul class="plist">${STORE.order.filter(id => STORE.profiles[id]).map(id => { const q = STORE.profiles[id]; return `<li><button class="pbtn${id === STORE.active ? ' on' : ''}" data-pid="${id}"><b>${esc(q.name)}</b><small>${esc(PROGRAMS[q.program].short)}</small></button>${id !== STORE.active ? `<button class="linkish" data-delp="${id}">Delete</button>` : ''}</li>`; }).join('')}</ul>
     <div class="row"><button class="btn" id="addp">+ Add person</button></div>
     <p class="fine">Each family member can install the app on their own phone and create their own profile — nothing is shared between phones.</p></section>
+  <section class="card"><h3>App updates</h3><p class="muted">Changes made to KinFit reach your phone automatically within a couple of opens. Tap below to get the latest version right now — your profiles, workouts and weight log stay safe.</p>
+    <div class="row"><button class="btn primary" id="appupd">Refresh app to latest version</button></div><p class="fine">Installed version: ${APP_VERSION}</p></section>
   <section class="card"><h3>Backup</h3><p class="muted">Save a file with all profiles and history, or restore one.</p>
     <div class="row"><button class="btn" id="exp">Export backup</button><label class="btn" for="imp">Import backup</label><input type="file" id="imp" accept="application/json,.json" hidden></div></section>
   <p class="fine center">KinFit · works offline · data stays on this phone</p>`;
@@ -1361,6 +1363,13 @@ function bindMe() {
     CONFIRM = null; delete STORE.profiles[b.dataset.delp]; STORE.order = STORE.order.filter(i => i !== b.dataset.delp); save(); render();
   });
   $('#addp').onclick = () => { EDIT = 'new'; render(); };
+  $('#appupd').onclick = async e => {
+    e.target.disabled = true; e.target.textContent = 'Updating…';
+    if (!navigator.onLine) { e.target.disabled = false; e.target.textContent = 'Refresh app to latest version'; return toast('You’re offline — connect to the internet to update'); }
+    try { await trySync(); } catch (err) {}
+    try { const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : []; for (const r of regs) await r.unregister(); if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (err) {}
+    location.replace(location.pathname + '?u=' + Date.now());
+  };
   $('#exp').onclick = () => {
     const blob = new Blob([JSON.stringify(STORE, null, 1)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `kinfit-backup-${iso(today())}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -1472,6 +1481,7 @@ async function restore() {
 window.addEventListener('online', () => trySync());
 
 // ================= STROGA: strength + yoga (mat, no equipment) =================
+const APP_VERSION = '2026-12-09 · STROGA';
 let HOME_CTX = false;
 let WMODE = null;
 function wmode() { if (WMODE === null) { const L = ((P() || {}).homeLog || {})[iso(today())]; WMODE = L && L.started && !L.finished ? 'stroga' : 'gym'; } return WMODE; }
