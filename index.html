@@ -240,6 +240,8 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--surfa
 .lv:disabled{opacity:.35;cursor:default}
 .hsel .field:first-child{margin-top:0}
 .pill input:disabled+span{opacity:.5}
+li.item.pair{background:color-mix(in srgb,var(--c-cool) 8%,var(--surface))}
+li.item.pair .nm{font-weight:500;font-size:14.5px}
 </style>
 </head>
 <body>
@@ -247,7 +249,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--surfa
 <div id="timer" hidden aria-live="polite"></div>
 <nav id="nav" hidden aria-label="Main">
   <button data-v="workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Workout</button>
-  <button data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</button>
+  <button data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>STROGA</button>
   <button data-v="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Progress</button>
   <button data-v="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Me</button>
 </nav>
@@ -1464,7 +1466,7 @@ async function restore() {
 }
 window.addEventListener('online', () => trySync());
 
-// ================= HOME WORKOUTS (mat, no equipment) =================
+// ================= STROGA: strength + yoga (mat, no equipment) =================
 let HOME_CTX = false;
 const HOME_SEL = { focus: null, minutes: null };
 const HB = (o, extra) => Object.assign({}, o, extra || {});
@@ -1509,6 +1511,8 @@ Object.assign(EX, {
   slthrust: { name: 'Single-leg hip thrust (back on sofa)', A: HB(EX.hipthrust.A), B: HB(EX.hipthrust.B), props: [{ k: 'bench', x1: 30, x2: 64, y: 118 }],
     do: ['Upper back on the sofa edge', 'One foot down, drive up', 'Pause 2 s at the top'], avoid: ['Arching the low back'] },
   sliderleg: { name: 'Towel slider leg curl', fig: 'bridge', do: ['Lie on your back, heels on a towel (smooth floor)', 'Hips up, slide heels in and out', '3 s out, 1 s in'], avoid: ['Hips dropping'] },
+  boat: { name: 'Boat pose (Navasana)', A: { hip: [100, 146], t: -30, th: 120, sh: 160, ua: 95, fa: 95 }, B: { hip: [100, 146], t: -38, th: 128, sh: 128, ua: 100, fa: 100 },
+    do: ['Sit tall, lean back slightly, lift the shins', 'Arms straight forward, chest open', 'Straighten the legs for the harder version'], avoid: ['Rounding the back — keep the chest lifted'] },
   slcalf: { name: 'Single-leg calf raise (on a step)', A: { ankle: [100, 150], ft: 100 }, B: { ankle: [100, 143], ft: 40 },
     do: ['Ball of one foot on a stair edge, hold the rail', 'Full stretch down, rise high', '1 s pause at top'], avoid: ['Bouncing'] },
 });
@@ -1530,9 +1534,11 @@ const HOME_FOCUS = {
     { k: 'squat', v: ['bwsquat', 'pausesquat', 'bsshome'] }, { k: 'hpush', v: ['wideknee', 'pushup', 'declinepush'] },
     { k: 'row', v: ['doorrow', 'doorrow', 'tablerow'] }, { k: 'hinge', v: ['bridge', 'slbridge', 'slthrust'] },
     { k: 'vpush', v: ['pikepush', 'elevpike', 'elevpike'] }, { k: 'core1', v: ['plank', 'hollow', 'hollow'], hold: true }] },
-  yoga: { name: 'Yoga & pranayam', focus: 'Mobility · breath · recovery', yoga: true },
+  flow: { name: 'Flow', focus: 'Yoga flow + isometric strength holds', flow: true },
 };
 const LV_NAMES = ['Easier', 'Standard', 'Harder'];
+const PAIR = { hpush: 'downdog', vpush: 'child', tri: 'cobra', post: 'child', core1: 'cobra', row: 'child', back2: 'downdog', bi: 'downdog', core2: 'cobra', core3: 'supinetwist', squat: 'anjaneya', hinge: 'paschim', lunge: 'warrior2', ham: 'butterfly', calf: 'downdog', core4: 'cobra' };
+const PAIR_WHY = { downdog: 'stretches shoulders, hamstrings and calves', child: 'releases the back and shoulders', cobra: 'opens the chest and abs, mobilises the spine', supinetwist: 'unwinds the spine and obliques', anjaneya: 'opens the hip flexors after squatting', paschim: 'lengthens the hamstrings', warrior2: 'builds hip mobility and leg endurance', butterfly: 'opens the inner thighs and hips' };
 
 function homeSuggest(p) {
   if (p.program === 'ppl' || p.program === 'gym') {
@@ -1540,32 +1546,35 @@ function homeSuggest(p) {
     if (/push|upper/i.test(t)) return 'push';
     if (/pull/i.test(t)) return 'pull';
     if (/leg|lower/i.test(t)) return 'legs';
-    if (d.type === 'rest') return 'yoga';
+    if (d.type === 'rest') return 'flow';
     return 'full';
   }
-  return wdIdx(today()) === 6 ? 'yoga' : 'full';
+  return wdIdx(today()) === 6 ? 'flow' : 'full';
 }
 function buildHome(p, focus, minutes) {
+  if (focus === 'yoga') focus = 'flow';
   const F = HOME_FOCUS[focus] || HOME_FOCUS.full, M = +minutes || 30;
   const lv = p.homeLv || {};
   const breathOpen = M >= 45 ? [it('diaphragm', '2 min'), it('kapalbhati', '3 × 30 strokes')] : M >= 30 ? [it('diaphragm', '1 min'), it('kapalbhati', '2 × 30 strokes')] : [it('diaphragm', '2 min')];
-  if (F.yoga) {
-    const flow = [it('catcow', '× 8'), it('sunsal', M >= 45 ? '6 rounds' : M >= 30 ? '4 rounds' : '3 rounds'), it('downdog', '5 breaths'), it('anjaneya', '5 breaths / side'),
-      it('warrior2', '5 breaths / side'), it('triangle', '5 breaths / side'), it('tree', '5 breaths / side'), it('cobra', '5 breaths × 2'), it('setubandha', '5 breaths × 2'), it('paschim', '8 breaths'), it('butterfly', '45 s'), it('supinetwist', '5 breaths / side')];
-    const n = M >= 45 ? 12 : M >= 30 ? 9 : 6;
+  if (F.flow) {
+    const flow = [it('sunsal', M >= 45 ? '6 rounds' : M >= 30 ? '4 rounds' : '3 rounds'), it('chair', `3 × ${M >= 30 ? '40' : '30'} s`, { rest: '30 s' }), it('warrior2', '3 × 30 s / side', { rest: '30 s' }),
+      it('plank', '3 × 40 s', { rest: '30 s' }), it('setubandha', '3 × 30 s', { rest: '30 s' }), it('boat', '3 × 20 s', { rest: '30 s' }), it('tree', '45 s / side'), it('triangle', '5 breaths / side'), it('cobra', '5 breaths × 2')];
+    const n = M >= 45 ? 9 : M >= 30 ? 7 : 5;
     return { name: F.name, focus: F.focus, type: 'home', home: focus, minutes: M,
-      warm: [it('diaphragm', '2 min')], main: flow.slice(0, n),
-      cool: (M >= 30 ? [it('anulom', M >= 45 ? '9 rounds' : '6 rounds'), it('bhramari', '5 rounds')] : [it('bhramari', '5 rounds')]).concat([it('savasana', M >= 45 ? '5 min' : '3 min')]) };
+      warm: breathOpen.concat([it('catcow', '× 8')]), main: flow.slice(0, n),
+      cool: [it('paschim', '8 breaths'), it('butterfly', '45 s')].concat(M >= 30 ? [it('supinetwist', '5 breaths / side'), it('anulom', M >= 45 ? '9 rounds' : '6 rounds')] : []).concat([it('bhramari', '5 rounds'), it('savasana', M >= 45 ? '5 min' : '3 min')]) };
   }
   const n = M >= 45 ? 6 : M >= 30 ? 4 : 3, sets = 3, rest = M >= 30 ? '60 s' : '45 s';
-  const main = F.slots.slice(0, n).map(s => {
+  const main = [];
+  F.slots.slice(0, n).forEach(s => {
     const l = lv[s.k] != null ? lv[s.k] : 1, id = s.v[l];
     const rx = s.hold ? `${sets} × ${l === 0 ? '20–30 s' : '30–45 s'}` : s.label === 'Burnout' ? '1 × max reps' : `${sets} × 8–20`;
-    return it(id, rx, { rest: s.label === 'Burnout' ? undefined : rest, slot: s.k, lvls: s.v, lv: l, label: s.label ? `${s.label}: ${EX[id].name}` : undefined });
+    main.push(it(id, rx, { rest: s.label === 'Burnout' ? undefined : rest, slot: s.k, lvls: s.v, lv: l, label: s.label ? `${s.label}: ${EX[id].name}` : undefined }));
+    if (PAIR[s.k] && s.label !== 'Burnout') main.push(it(PAIR[s.k], `3 slow breaths in each rest · ${PAIR_WHY[PAIR[s.k]]}`, { pair: true, label: `Yoga pair: ${EX[PAIR[s.k]].name}` }));
   });
-  const warm = breathOpen.concat(M >= 30 ? [it('catcow', '× 8'), it('sunsal', '2 rounds')] : [it('sunsal', '2 rounds')]);
+  const warm = breathOpen.concat(M >= 30 ? [it('catcow', '× 8'), it('sunsal', '3 rounds')] : [it('sunsal', '2 rounds')]);
   const coolMap = { push: ['child', 'cobra', 'supinetwist'], pull: ['child', 'cobra', 'supinetwist'], legs: ['anjaneya', 'paschim', 'butterfly'], full: ['child', 'anjaneya', 'paschim'] }[focus] || ['child', 'paschim'];
-  const cool = coolMap.slice(0, M >= 45 ? 3 : 2).map(id => it(id, id === 'anjaneya' || id === 'supinetwist' ? '5 breaths / side' : '45 s')).concat(M >= 45 ? [it('anulom', '5 rounds'), it('bhramari', '3 rounds')] : [it('bhramari', '3 rounds')]);
+  const cool = coolMap.slice(0, M >= 45 ? 3 : 2).map(id => it(id, id === 'anjaneya' || id === 'supinetwist' ? '5 breaths / side' : '45 s')).concat(M >= 45 ? [it('anulom', '5 rounds'), it('bhramari', '3 rounds'), it('savasana', '2 min')] : [it('bhramari', '3 rounds')]);
   return { name: F.name, focus: F.focus, type: 'home', home: focus, minutes: M, warm, main, cool };
 }
 function homeLogFor(p, ds) { p.homeLog = p.homeLog || {}; return p.homeLog[ds]; }
@@ -1576,30 +1585,31 @@ function homeStats(p, ds) {
   all.forEach(x => { if (isDone(L, x)) n++; else { const s = setsOf(x); if (x.block === 'main' && s) partial += (L.sets[x.key] || []).filter(Boolean).length / s; } });
   return { n, total: all.length, pct: all.length ? (n + partial) / all.length : 0, day };
 }
-const HOME_BLOCKS = { warm: ['Breath & warm-up', 'var(--c-warm)'], main: ['Bodyweight strength', 'var(--c-main)'], cool: ['Yoga stretch & pranayam', 'var(--c-cool)'] };
+const HOME_BLOCKS = { warm: ['Pranayam & sun salutations', 'var(--c-warm)'], main: ['Strength + yoga pairs', 'var(--c-main)'], cool: ['Yoga stretch & relaxation', 'var(--c-cool)'] };
 
 function renderHome() {
   const p = P(), ds = iso(today()), L = homeLogFor(p, ds);
-  const focus = L ? L.focus : (HOME_SEL.focus || homeSuggest(p)), minutes = L ? L.minutes : (HOME_SEL.minutes || p.homeMinutes || 30);
+  const focus = L ? (L.focus === 'yoga' ? 'flow' : L.focus) : (HOME_SEL.focus || homeSuggest(p)), minutes = L ? L.minutes : (HOME_SEL.minutes || p.homeMinutes || 30);
   const day = buildHome(p, focus, minutes), sug = homeSuggest(p), locked = !!(L && L.started);
   const s = L ? homeStats(p, ds) : { n: 0, total: items(day).length, pct: 0 };
   const LL = L || { done: {}, sets: {} };
-  let h = `<div class="topbar"><div><div class="hello">Home workout</div><div class="prog-name">Mat · no equipment · ${fmtD(today())}</div></div></div>`;
+  let h = `<div class="topbar"><div><div class="hello">STROGA</div><div class="prog-name">Strength + yoga · mat, no equipment · ${fmtD(today())}</div></div></div>`;
   h += `<div class="card hsel"><div class="field"><span>Focus ${locked ? '' : `<small>— suggested: ${HOME_FOCUS[sug].name}${p.program === 'ppl' || p.program === 'gym' ? ' (matches today’s gym day)' : ''}</small>`}</span>
     <div class="pills">${Object.entries(HOME_FOCUS).map(([k, f]) => `<label class="pill"><input type="radio" name="hfocus" value="${k}" ${k === focus ? 'checked' : ''} ${locked ? 'disabled' : ''}><span>${f.name}</span></label>`).join('')}</div></div>
     <div class="field"><span>Length</span><div class="pills">${[20, 30, 45].map(m => `<label class="pill"><input type="radio" name="hmin" value="${m}" ${m === +minutes ? 'checked' : ''} ${locked ? 'disabled' : ''}><span>${m} min</span></label>`).join('')}</div></div></div>`;
   h += `<div class="dayhead"><div><h2>${esc(day.name)}</h2><p>${esc(day.focus)} · ${minutes} min</p></div><div class="prog">${ring(s.pct)}<div><div class="pct">${Math.round(s.pct * 100)}%</div><small>${s.n} of ${s.total} done</small></div></div></div>`;
-  if (!locked) h += `<button class="btn primary big" id="hstart">Start home workout · ${minutes} min</button>`;
+  if (!locked) h += `<button class="btn primary big" id="hstart">Start STROGA · ${minutes} min</button>`;
   else if (!L.finished) h += `<div class="session" id="hsession"></div>`;
   else h += `<div class="session done">Finished in ${Math.round((L.finished - L.started) / 60000)} min · ${Math.round(s.pct * 100)}% complete${s.pct >= .7 && stats(p, ds).day.type !== 'rest' ? ' · counts as today’s session' : ''}</div>`;
   ['warm', 'main', 'cool'].forEach(b => {
     const list = day[b]; if (!list || !list.length) return;
     const [title, c] = HOME_BLOCKS[b];
-    h += `<section class="block" style="--c:${c}"><div class="bh"><span class="plate-dot"></span><h3>${day.home === 'yoga' && b === 'main' ? 'Yoga flow' : title}</h3></div><ul class="list">`;
+    h += `<section class="block" style="--c:${c}"><div class="bh"><span class="plate-dot"></span><h3>${day.home === 'flow' && b === 'main' ? 'Flow + strength holds' : title}</h3></div><ul class="list">`;
     HOME_CTX = true;
     list.forEach((x, i) => {
       const key = `${b}-${i}-${x.id}`;
       let li = itemHTML(p, { ...x, key, block: b }, LL);
+      if (x.pair) li = li.replace('<li class="item', '<li class="item pair');
       if (x.lvls && new Set(x.lvls).size > 1) {
         const chips = `<div class="lvls" role="group" aria-label="Difficulty">${LV_NAMES.map((n, k) => `<button class="lv${k === x.lv ? ' on' : ''}" data-slot="${x.slot}" data-lv="${k}" ${x.lvls[k] === x.lvls[x.lv] && k !== x.lv ? 'disabled' : ''}>${n}</button>`).join('')}</div>`;
         li = li.replace(/<\/li>$/, chips + '</li>');
@@ -1609,8 +1619,9 @@ function renderHome() {
     HOME_CTX = false;
     h += `</ul></section>`;
   });
-  if (locked && !L.finished) h += `<button class="btn big" id="hfinish">Finish home workout</button>`;
-  if (day.home !== 'yoga') h += `<div class="note"><b>Building muscle without weights:</b> take every set to 1–3 reps short of failure, lower in 3 seconds and pause at the bottom. When you get 20 clean reps on all sets, tap <b>Harder</b>. If you can’t reach 8, tap <b>Easier</b>. Your level is remembered.</div>`;
+  if (locked && !L.finished) h += `<button class="btn big" id="hfinish">Finish STROGA</button>`;
+  h += `<div class="note"><b>How STROGA works:</b> every strength set is followed by its yoga pair pose, held for 3 slow breaths during the rest. The strength move builds muscle; the pose stretches the same muscles, keeps the heart rate steady and trains breath control — strength and yoga benefits in one session, with no extra time. Flow days swap reps for isometric yoga holds (chair, warrior, plank, boat) for recovery days.</div>`;
+  if (day.home !== 'flow') h += `<div class="note"><b>Building muscle without weights:</b> take every set to 1–3 reps short of failure, lower in 3 seconds and pause at the bottom. When you get 20 clean reps on all sets, tap <b>Harder</b>. If you can’t reach 8, tap <b>Easier</b>. Your level is remembered.</div>`;
   h += `<div class="note"><b>Pranayam safety:</b> do breathing on an empty stomach and never force it. Skip Kapalbhati if you have high BP, heart disease, hernia, recent surgery or are pregnant — use belly breathing instead. Stop if you feel dizzy.</div>`;
   return h;
 }
@@ -1623,7 +1634,7 @@ function bindHome() {
     const focus = $('input[name=hfocus]:checked').value, minutes = +$('input[name=hmin]:checked').value;
     p.homeLog[ds] = Object.assign(p.homeLog[ds] || { done: {}, sets: {} }, { focus, minutes, started: Date.now() }); save(); wake(true); render();
   };
-  const hf = $('#hfinish'); if (hf) hf.onclick = () => { const L = p.homeLog[ds]; L.finished = Date.now(); save(); wake(false); stopTimer(); queueHome(p, ds); toast('Home workout saved'); render(); };
+  const hf = $('#hfinish'); if (hf) hf.onclick = () => { const L = p.homeLog[ds]; L.finished = Date.now(); save(); wake(false); stopTimer(); queueHome(p, ds); toast('STROGA session saved'); render(); };
   const ensure = () => { p.homeLog = p.homeLog || {}; if (!p.homeLog[ds]) { p.homeLog[ds] = { done: {}, sets: {}, focus: $('input[name=hfocus]:checked').value, minutes: +$('input[name=hmin]:checked').value, started: Date.now() }; } return p.homeLog[ds]; };
   const keepOpen = () => { const open = [...document.querySelectorAll('details[open]')].map(d => d.dataset.ex); render(); open.forEach(id => { const d = document.querySelector(`details[data-ex="${id}"]`); if (d) d.open = true; }); };
   document.querySelectorAll('.item input[type=checkbox]').forEach(cb => cb.onchange = () => {
@@ -1654,11 +1665,10 @@ setInterval(tickHome, 1000);
 function homeRow(p, ds) {
   const s = homeStats(p, ds), L = p.homeLog[ds];
   const doneNames = items(s.day).filter(x => isDone(L, x)).map(x => (EX[x.id] || {}).name || x.id);
-  return { type: 'session', id: p.id + '-h-' + ds, date: ds, profile: p.name, program: 'Home', day: 'Home · ' + HOME_FOCUS[L.focus].name, percent: Math.round(s.pct * 100), done: s.n, total: s.total,
+  return { type: 'session', id: p.id + '-h-' + ds, date: ds, profile: p.name, program: 'STROGA', day: 'STROGA · ' + (HOME_FOCUS[L.focus] || HOME_FOCUS.flow).name, percent: Math.round(s.pct * 100), done: s.n, total: s.total,
     minutes: L.started && L.finished ? Math.round((L.finished - L.started) / 60000) : '', exercises: doneNames.join(', '), json: JSON.stringify(Object.assign({ home: true }, L)) };
 }
 function queueHome(p, ds) { clearTimeout(QT['h' + ds]); QT['h' + ds] = setTimeout(() => queueRow(p, homeRow(p, ds)), 1500); }
-
 // ---------- toast ----------
 let TT; function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(TT); TT = setTimeout(() => t.hidden = true, 2600); }
 
